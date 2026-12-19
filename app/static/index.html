@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MarketPulse — Stock & Crypto Alert Hub</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #192235;
+      --border: #24304a;
+      --text: #e6ecf5;
+      --muted: #8b9bb4;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --warn: #f59e0b;
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.14);
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #122038 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 24px 20px 60px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; margin-bottom: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, #10b981, #3b82f6);
+      display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #05110d;
+    }
+    h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+    .subtitle { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+    .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    button, .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: 0.15s ease;
+    }
+    button:hover { border-color: #3c4f75; background: #1f2a42; }
+    button.primary { background: var(--accent); color: #04130d; border-color: var(--accent); }
+    button.primary:hover { filter: brightness(1.08); }
+    button.danger { color: #fca5a5; border-color: rgba(239,68,68,0.35); background: var(--danger-soft); }
+    button.sm { padding: 5px 10px; font-size: 12px; }
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px; margin-bottom: 22px;
+    }
+    .stat {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-val { font-size: 24px; font-weight: 700; margin-top: 6px; }
+    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 18px; margin-bottom: 18px; }
+    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px; margin-bottom: 18px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 16px; display: flex; align-items: center; justify-content: space-between; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+    }
+    .badge.green { background: var(--accent-soft); color: #34d399; border-color: rgba(16,185,129,0.3); }
+    .badge.blue { background: var(--blue-soft); color: #60a5fa; border-color: rgba(59,130,246,0.3); }
+    .badge.red { background: var(--danger-soft); color: #f87171; border-color: rgba(239,68,68,0.3); }
+    .pos { color: #34d399; font-weight: 600; }
+    .neg { color: #f87171; font-weight: 600; }
+    .muted { color: var(--muted); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-grid .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 13px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--surface-2);
+      border: 1px solid var(--accent); color: var(--text); padding: 10px 14px;
+      border-radius: 8px; font-size: 13px; display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    .channel-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 12px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; margin-bottom: 8px;
+    }
+    .empty { color: var(--muted); font-size: 13px; padding: 16px 0; text-align: center; }
+    .sym { font-weight: 700; font-size: 14px; }
+    .key-bar { display: none; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .key-bar.visible { display: flex; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">MP</div>
+        <div>
+          <h1>MarketPulse</h1>
+          <p class="subtitle">Self-hosted Stock &amp; Crypto Alert Hub &middot; Zero-config Postgres &amp; Webhook Engine</p>
+        </div>
+      </div>
+      <div class="actions">
+        <span id="dbBadge" class="badge blue">DB: ...</span>
+        <button id="checkNowBtn" class="primary">Check Prices Now</button>
+        <button id="refreshBtn">Refresh</button>
+      </div>
+    </header>
+
+    <div id="authBar" class="card key-bar">
+      <label for="apiKeyInput" style="margin:0;white-space:nowrap;">Admin API Key:</label>
+      <input id="apiKeyInput" type="password" placeholder="Enter ADMIN_API_KEY to modify alerts/channels" />
+      <button id="saveKeyBtn" class="primary sm">Save</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Active Alerts</div>
+        <div class="stat-val" id="statActive">0</div>
+        <div class="stat-sub" id="statTotal">0 total rules</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Notification Channels</div>
+        <div class="stat-val" id="statChannels">0</div>
+        <div class="stat-sub">Discord, Slack, Telegram, Webhook</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Triggered Events</div>
+        <div class="stat-val" id="statEvents">0</div>
+        <div class="stat-sub">Stored in alert history</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Polling Interval</div>
+        <div class="stat-val" id="statInterval">60s</div>
+        <div class="stat-sub" id="statLastRun">Waiting for first run...</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>Watchlist &amp; Alert Rules</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Rule</th>
+                  <th>Price</th>
+                  <th>24h</th>
+                  <th>RSI(14)</th>
+                  <th>Channel</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="alertsBody">
+                <tr><td colspan="8" class="empty">Loading alerts...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Recent Alert History</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Symbol</th>
+                  <th>Reason</th>
+                  <th>Channel</th>
+                  <th>Delivery</th>
+                </tr>
+              </thead>
+              <tbody id="eventsBody">
+                <tr><td colspan="5" class="empty">No alerts triggered yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>Create Alert Rule</h2>
+          <form id="alertForm" class="form-grid">
+            <div>
+              <label>Symbol</label>
+              <input id="aSymbol" required placeholder="AAPL, NVDA, BTC, SOL" />
+            </div>
+            <div>
+              <label>Asset Type</label>
+              <select id="aType">
+                <option value="stock">Stock / ETF</option>
+                <option value="crypto">Crypto</option>
+              </select>
+            </div>
+            <div>
+              <label>Condition</label>
+              <select id="aCond">
+                <option value="price_above">Price &gt;=</option>
+                <option value="price_below">Price &lt;=</option>
+                <option value="pct_change_24h">24h Move ±%</option>
+                <option value="rsi_above">RSI(14) &gt;=</option>
+                <option value="rsi_below">RSI(14) &lt;=</option>
+              </select>
+            </div>
+            <div>
+              <label>Threshold</label>
+              <input id="aThresh" type="number" step="any" required placeholder="250" />
+            </div>
+            <div>
+              <label>Cooldown (min)</label>
+              <input id="aCooldown" type="number" min="0" value="30" />
+            </div>
+            <div>
+              <label>Channel</label>
+              <select id="aChannel"><option value="">Log only</option></select>
+            </div>
+            <div class="full">
+              <label>Note (optional)</label>
+              <input id="aNote" placeholder="Breakout level, earnings watch..." />
+            </div>
+            <div class="full">
+              <button type="submit" class="primary" style="width:100%;">Add Alert Rule</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Notification Channels</h2>
+          <div id="channelsList"><div class="empty">No channels yet.</div></div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+          <form id="channelForm" class="form-grid">
+            <div>
+              <label>Name</label>
+              <input id="cName" required placeholder="Trading Discord" />
+            </div>
+            <div>
+              <label>Type</label>
+              <select id="cKind">
+                <option value="discord">Discord</option>
+                <option value="slack">Slack</option>
+                <option value="telegram">Telegram</option>
+                <option value="webhook">Generic Webhook</option>
+              </select>
+            </div>
+            <div class="full" id="urlField">
+              <label>Webhook URL</label>
+              <input id="cUrl" placeholder="https://discord.com/api/webhooks/..." />
+            </div>
+            <div class="full" id="tgTokenField" style="display:none;">
+              <label>Telegram Bot Token</label>
+              <input id="cTgToken" placeholder="123456:ABC-DEF..." />
+            </div>
+            <div class="full" id="tgChatField" style="display:none;">
+              <label>Telegram Chat ID</label>
+              <input id="cTgChat" placeholder="-1001234567890" />
+            </div>
+            <div class="full">
+              <button type="submit" style="width:100%;">Add Channel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const toast = (msg, isErr = false) => {
+      const el = $("toast");
+      el.textContent = msg;
+      el.style.borderColor = isErr ? "var(--danger)" : "var(--accent)";
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 3200);
+    };
+
+    const getHeaders = () => {
+      const h = { "Content-Type": "application/json" };
+      const key = localStorage.getItem("mp_api_key") || "";
+      if (key) h["X-API-Key"] = key;
+      return h;
+    };
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, { ...opts, headers: { ...getHeaders(), ...(opts.headers || {}) } });
+      if (!res.ok) {
+        let detail = res.statusText;
+        try { const j = await res.json(); detail = j.detail || detail; } catch {}
+        throw new Error(detail);
+      }
+      return res.json();
+    }
+
+    const fmtPrice = (v) => v == null ? "—" : "$" + Number(v).toLocaleString(undefined, { minimumFractionDigits: v < 1 ? 4 : 2, maximumFractionDigits: v < 1 ? 6 : 2 });
+    const fmtChg = (v) => v == null ? "—" : `<span class="${v >= 0 ? 'pos' : 'neg'}">${v >= 0 ? '+' : ''}${Number(v).toFixed(2)}%</span>`;
+    const fmtRule = (c, t) => ({
+      price_above: `Price ≥ ${fmtPrice(t)}`,
+      price_below: `Price ≤ ${fmtPrice(t)}`,
+      pct_change_24h: `24h ±${Number(t).toFixed(2)}%`,
+      rsi_above: `RSI ≥ ${t}`,
+      rsi_below: `RSI ≤ ${t}`,
+    }[c] || `${c} ${t}`);
+
+    async function loadAll() {
+      try {
+        const [meta, alerts, channels, events] = await Promise.all([
+          api("/api/meta"), api("/api/alerts"), api("/api/channels"), api("/api/events?limit=30")
+        ]);
+
+        $("dbBadge").textContent = `DB: ${meta.db_engine.toUpperCase()}`;
+        $("statInterval").textContent = `${meta.check_interval_seconds}s`;
+        $("statLastRun").textContent = meta.last_cycle_at
+          ? `Last check: ${new Date(meta.last_cycle_at).toLocaleTimeString()}`
+          : "Waiting for first run...";
+        if (meta.auth_required) {
+          $("authBar").classList.add("visible");
+          $("apiKeyInput").value = localStorage.getItem("mp_api_key") || "";
+        }
+
+        const activeCount = alerts.filter(a => a.enabled).length;
+        $("statActive").textContent = activeCount;
+        $("statTotal").textContent = `${alerts.length} total rules`;
+        $("statChannels").textContent = channels.length;
+        $("statEvents").textContent = events.length;
+
+        const chSel = $("aChannel");
+        const prev = chSel.value;
+        chSel.innerHTML = `<option value="">Log only</option>` + channels.map(c => `<option value="${c.id}">${escapeHtml(c.name)} (${c.kind})</option>`).join("");
+        if (prev) chSel.value = prev;
+
+        $("channelsList").innerHTML = channels.length ? channels.map(c => `
+          <div class="channel-item">
+            <div>
+              <strong>${escapeHtml(c.name)}</strong>
+              <span class="badge blue" style="margin-left:6px;">${escapeHtml(c.kind)}</span>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="sm" onclick="testChannel(${c.id})">Test</button>
+              <button class="sm danger" onclick="delChannel(${c.id})">Delete</button>
+            </div>
+          </div>
+        `).join("") : `<div class="empty">No channels yet. Add Discord, Slack, Telegram, or a webhook.</div>`;
+
+        $("alertsBody").innerHTML = alerts.length ? alerts.map(a => `
+          <tr>
+            <td>
+              <span class="sym">${escapeHtml(a.symbol)}</span>
+              <span class="badge" style="margin-left:4px;">${escapeHtml(a.asset_type)}</span>
+              ${a.last_error ? `<div class="muted" style="font-size:11px;color:#f87171;">${escapeHtml(a.last_error)}</div>` : ""}
+            </td>
+            <td>${fmtRule(a.condition, a.threshold)}</td>
+            <td>${fmtPrice(a.last_price)}</td>
+            <td>${fmtChg(a.last_change_24h)}</td>
+            <td>${a.last_rsi != null ? Number(a.last_rsi).toFixed(1) : "—"}</td>
+            <td>${a.channel_name ? escapeHtml(a.channel_name) : `<span class="muted">Log only</span>`}</td>
+            <td><span class="badge ${a.enabled ? 'green' : 'red'}">${a.enabled ? 'Active' : 'Paused'}</span></td>
+            <td style="white-space:nowrap;">
+              <button class="sm" onclick="toggleAlert(${a.id}, ${!a.enabled})">${a.enabled ? 'Pause' : 'Resume'}</button>
+              <button class="sm danger" onclick="delAlert(${a.id})">Del</button>
+            </td>
+          </tr>
+        `).join("") : `<tr><td colspan="8" class="empty">No alerts configured yet.</td></tr>`;
+
+        $("eventsBody").innerHTML = events.length ? events.map(e => `
+          <tr>
+            <td class="muted">${new Date(e.created_at).toLocaleString()}</td>
+            <td><strong>${escapeHtml(e.symbol)}</strong></td>
+            <td>${escapeHtml(e.message)}</td>
+            <td>${escapeHtml(e.channel_name)}</td>
+            <td><span class="badge ${e.delivered ? 'green' : ''}">${e.delivered ? 'Delivered' : escapeHtml(e.delivery_status || 'Logged')}</span></td>
+          </tr>
+        `).join("") : `<tr><td colspan="5" class="empty">No alerts triggered yet.</td></tr>`;
+      } catch (err) {
+        toast("Failed to load data: " + err.message, true);
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    async function toggleAlert(id, enabled) {
+      try {
+        await api(`/api/alerts/${id}`, { method: "PATCH", body: JSON.stringify({ enabled }) });
+        toast(enabled ? "Alert resumed" : "Alert paused");
+        loadAll();
+      } catch (err) { toast(err.message, true); }
+    }
+
+    async function delAlert(id) {
+      try {
+        await api(`/api/alerts/${id}`, { method: "DELETE" });
+        toast("Alert deleted");
+        loadAll();
+      } catch (err) { toast(err.message, true); }
+    }
+
+    async function testChannel(id) {
+      try {
+        const res = await api(`/api/channels/${id}/test`, { method: "POST" });
+        toast(res.delivered ? "Test notification sent!" : `Failed: ${res.status}`, !res.delivered);
+      } catch (err) { toast(err.message, true); }
+    }
+
+    async function delChannel(id) {
+      try {
+        await api(`/api/channels/${id}`, { method: "DELETE" });
+        toast("Channel deleted");
+        loadAll();
+      } catch (err) { toast(err.message, true); }
+    }
+
+    $("cKind").addEventListener("change", () => {
+      const isTg = $("cKind").value === "telegram";
+      $("urlField").style.display = isTg ? "none" : "block";
+      $("tgTokenField").style.display = isTg ? "block" : "none";
+      $("tgChatField").style.display = isTg ? "block" : "none";
+    });
+
+    $("alertForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const chVal = $("aChannel").value;
+        await api("/api/alerts", {
+          method: "POST",
+          body: JSON.stringify({
+            symbol: $("aSymbol").value.trim().toUpperCase(),
+            asset_type: $("aType").value,
+            condition: $("aCond").value,
+            threshold: Number($("aThresh").value),
+            cooldown_minutes: Number($("aCooldown").value || 30),
+            channel_id: chVal ? Number(chVal) : null,
+            note: $("aNote").value.trim(),
+          })
+        });
+        $("aSymbol").value = "";
+        $("aThresh").value = "";
+        $("aNote").value = "";
+        toast("Alert rule added!");
+        loadAll();
+      } catch (err) { toast(err.message, true); }
+    });
+
+    $("channelForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await api("/api/channels", {
+          method: "POST",
+          body: JSON.stringify({
+            name: $("cName").value.trim(),
+            kind: $("cKind").value,
+            target_url: $("cUrl").value.trim(),
+            telegram_bot_token: $("cTgToken").value.trim(),
+            telegram_chat_id: $("cTgChat").value.trim(),
+          })
+        });
+        $("cName").value = ""; $("cUrl").value = ""; $("cTgToken").value = ""; $("cTgChat").value = "";
+        toast("Channel added!");
+        loadAll();
+      } catch (err) { toast(err.message, true); }
+    });
+
+    $("checkNowBtn").addEventListener("click", async () => {
+      $("checkNowBtn").disabled = true;
+      $("checkNowBtn").textContent = "Checking...";
+      try {
+        const s = await api("/api/check-now", { method: "POST" });
+        toast(`Checked ${s.checked} alerts, triggered ${s.triggered}`);
+        await loadAll();
+      } catch (err) { toast(err.message, true); }
+      finally {
+        $("checkNowBtn").disabled = false;
+        $("checkNowBtn").textContent = "Check Prices Now";
+      }
+    });
+
+    $("refreshBtn").addEventListener("click", loadAll);
+    $("saveKeyBtn").addEventListener("click", () => {
+      localStorage.setItem("mp_api_key", $("apiKeyInput").value.trim());
+      toast("API key saved in browser");
+    });
+
+    loadAll();
+    setInterval(loadAll, 30000);
+  </script>
+</body>
+</html>
