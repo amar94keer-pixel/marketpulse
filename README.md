@@ -1,5 +1,7 @@
 # MarketPulse — Self-Hosted Stock & Crypto Alert Hub
 
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/marketpulse)
+
 Deploy a lightweight, zero-config **stock, ETF, and crypto price alert hub** with a built-in dark web dashboard, PostgreSQL persistence, background RSI(14)/price monitoring, and instant notifications to **Discord, Slack, Telegram, or any webhook**.
 
 No API keys are required to boot — MarketPulse uses public market feeds out of the box and comes pre-seeded with example watchlist rules so you can see live data immediately.
